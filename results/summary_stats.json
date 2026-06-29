@@ -1,0 +1,58 @@
+{
+  "qwen2.5-1.5b": {
+    "tuned_best": {
+      "layer": 1,
+      "n_layers": 28,
+      "tuned_p1": 0.9526666666666668,
+      "ci": [
+        0.942,
+        0.9633333333333334
+      ],
+      "base_p1": 0.1333333333333333,
+      "tuned_mrr": 0.9719408443408444,
+      "tuned_p5": 0.9953333333333332
+    },
+    "patchscopes": {
+      "best_layer_p1": 0.39666666666666667,
+      "anylayer_p1": 0.5
+    },
+    "position_at_bestL": {
+      "layer": 1,
+      "last_p1": 0.9526666666666668,
+      "first_p1": 0.3046666666666666
+    },
+    "splitword_control": {
+      "wu_anylayer_p1": 0.06666666666666667,
+      "e_anylayer_p1": 0.021666666666666667,
+      "wu_best_layer_p1": 0.018333333333333333
+    }
+  },
+  "gpt2-large": {
+    "tuned_best": {
+      "layer": 5,
+      "n_layers": 36,
+      "tuned_p1": 0.9486666666666668,
+      "ci": [
+        0.9373333333333334,
+        0.9593333333333334
+      ],
+      "base_p1": 0.242,
+      "tuned_mrr": 0.969523940603758,
+      "tuned_p5": 0.992
+    },
+    "patchscopes": {
+      "best_layer_p1": 0.006666666666666667,
+      "anylayer_p1": 0.013333333333333334
+    },
+    "position_at_bestL": {
+      "layer": 5,
+      "last_p1": 0.9486666666666668,
+      "first_p1": 0.3466666666666667
+    },
+    "splitword_control": {
+      "wu_anylayer_p1": 0.016666666666666666,
+      "e_anylayer_p1": 0.018333333333333333,
+      "wu_best_layer_p1": 0.006666666666666667
+    }
+  }
+}

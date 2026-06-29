@@ -1,0 +1,60 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\para{The implicit vocabulary is linearly accessible.} That a single learned $d\times d$
+affine map lifts retrieval to $\approx 0.95$ at the best layer---and from $\approx 0.005$ to
+$\approx 0.33$ in mid-stack---means the identity of a multi-token word is present as a
+(drifted) linear direction in the last-subtoken residual stream. The implicit token behaves
+like a vocabulary entry; the lens just needs the right basis. This makes precise the premise
+of \citet{feucht2024token} and \citet{kaplan2025inner} that the inner lexicon is real and
+readable, and turns it into a direct, distribution-producing readout.
+
+\para{Where to read.} Readability peaks \emph{early}---\qwen layer 1, \gpt layer 5
+($\approx 4$--$14\%$ depth)---consistent with detokenization being the first stage of
+inference~\citep{lad2024remarkable} and with whole-word representations forming in
+early-to-middle layers~\citep{kaplan2025inner}. A new cross-family observation: \gpt retains
+word identity far deeper into the stack than \qwen, whose representation transitions toward
+next-token prediction sooner. The two families agree on the headline result despite this
+difference, which strengthens the generality claim beyond the Llama-centric prior work.
+
+\para{A basis problem, not an information problem.} The most striking contrast is that the
+na\"ive identity lens is essentially useless past layer 0, yet the linear information is
+fully there. This is a vivid, implicit-token analogue of the lesson behind the Tuned
+Lens~\citep{belrose2023tuned}: ``the \logitlens fails in middle layers'' is a statement about
+the \emph{basis}, not about what the model knows.
+
+\para{A direct lens, not generation.} Unlike \patchscopes, \itll is a one-matmul readout that
+yields a full distribution over the lexicon and does not depend on the model's
+instruction-following---hence its robustness on \gpt, where \patchscopes collapses. It is the
+missing direct-projection complement to the generation-based readout.
+
+\subsection{Limitations}
+
+\para{Closed-bank retrieval.} We evaluate retrieval over a fixed bank of $1500$ words, \ie a
+$1500$-way classification rather than open-vocabulary decoding. Within a closed bank, surface
+subtokens can be partially discriminative (the \texttt{emb\_last} confound, \secref{sec:ablation});
+the last-vs-first position experiment is our control, but an open-vocabulary or
+shared-suffix-hardened evaluation would strengthen the whole-word claim further.
+
+\para{Words in isolation.} Hidden states come from words presented alone (\bos $+$ leading
+space $+$ word). We did not test reading implicit items inside long natural contexts, nor for
+named entities or multi-word expressions---only multi-token \emph{words}.
+
+\para{Correlational, not causal.} We show the word is \emph{readable}; we did not run causal
+ablations (does removing the read direction change model behavior?). This is the most
+important follow-up and the standard the literature recommends for faithfulness.
+
+\para{Bank presupposes a word list.} Constructing $\Eimpl$ requires candidate words; we did
+not pair the lens with the erasure-score enumeration step of \citet{feucht2024token} to
+discover implicit items end-to-end.
+
+\para{Models tie embeddings.} Both tested models tie $\mE$ and $\mW_U$, so we could not
+separate \texttt{emb\_mean} from \texttt{unemb\_mean}; untied models (\eg Llama) were gated.
+Our \patchscopes reimplementation is a simplified single-prompt, single-source-token version,
+and the original reports higher numbers with tuned prompts on Llama.
+
+\para{Broader impact.} \itll is an interpretability tool that makes a previously hidden slice
+of model computation legible. Better readouts of internal lexical representations can aid
+auditing and debugging; the same visibility could in principle be misused to probe for
+sensitive memorized content, which argues for pairing such readouts with the causal
+validation we flag above.

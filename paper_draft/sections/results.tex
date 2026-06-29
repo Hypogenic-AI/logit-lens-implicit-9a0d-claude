@@ -1,0 +1,148 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{The tuned implicit lens reads multi-token words}
+\label{sec:main}
+
+\tabref{tab:main} reports our central result. The \tuned retrieves held-out multi-token
+words at \textbf{P@1 $=0.953$} on \qwen (best layer 1/28; P@5 $=0.995$, MRR $=0.972$) and
+\textbf{P@1 $=0.949$} on \gpt (best layer 5/36; P@5 $=0.992$, MRR $=0.970$). Both are far
+above the chance rate of $0.00067$ and above the standard \logitlens, which scores exactly
+$0$ because a multi-token word has no row in $\mW_U$---the structural gap \itll closes. They
+also exceed training-free \patchscopes at any layer ($0.50$ on \qwen, $0.013$ on \gpt).
+
+\begin{table}[t]
+    \centering
+    \caption{Main retrieval result (Precision@1). The standard \logitlens scores $0$ by
+    construction (multi-token words have no $\mW_U$ row). The na\"ive (identity) lens is
+    reported at \emph{its own} best non-trivial layer---a best-case baseline that still
+    collapses to $\approx$chance elsewhere (\figref{fig:tuned}). \patchscopes is the
+    best over four swept source layers. The \tuned uses a single learned affine translator
+    trained on a disjoint word set. Best result per model in \textbf{bold};
+    $95\%$ bootstrap CI in brackets.}
+    \label{tab:main}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}lccccc@{}}
+        \toprule
+        \textbf{Model} & \textbf{Chance} & \textbf{Standard lens} & \textbf{Na\"ive lens} & \textbf{\patchscopes} & \textbf{Tuned implicit lens} \\
+        \midrule
+        \qwen & 0.0007 & 0.000 & 0.133 & 0.500 & \textbf{0.953} {\scriptsize [0.942, 0.963]} \\
+        \gpt  & 0.0007 & 0.000 & 0.577 & 0.013 & \textbf{0.949} {\scriptsize [0.937, 0.959]} \\
+        \bottomrule
+    \end{tabular}
+    }
+\end{table}
+
+\para{Tuned vs.\ na\"ive, on the same words.} At the best tuned layer the gain over the
+identity translator is overwhelming. On \qwen, P@1 rises from $0.133$ to $0.953$
+($\Delta = +0.819$; McNemar: $1234$ words fixed vs.\ $5$ lost, $p\approx 0$); on \gpt, from
+$0.242$ to $0.949$ ($\Delta = +0.707$; $1067$ vs.\ $7$, $p\approx 3\times10^{-306}$). In the
+\emph{middle} of the stack the gap is starker still: the identity lens sits at
+$\approx 0.005$ while the tuned lens holds $0.30$--$0.90$. \figref{fig:tuned} shows the
+full picture: the identity lens collapses to $\approx$chance through the network---the
+documented basis-drift problem~\citep{belrose2023tuned,din2023jump}---while the tuned lens
+recovers the word at every layer, peaking $\approx 0.95$ early and settling at $0.30$--$0.40$
+(\qwen) or holding $0.8$--$0.9$ (\gpt) in deep layers.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.95\linewidth]{figures/fig1_tuned_vs_base.png}
+    \caption{\textbf{Per-layer Precision@1 of the na\"ive (identity) lens vs.\ the \tuned},
+    for \qwen \figleft and \gpt \figright. The identity lens collapses to $\approx$chance
+    after layer 0 (basis drift), whereas a single learned per-layer affine translator
+    recovers the held-out multi-token word across the stack, peaking in early layers. The
+    information is linearly present throughout; the lens only needs the right basis.}
+    \label{fig:tuned}
+\end{figure}
+
+\subsection{Detokenization signature: read at the last subtoken}
+\label{sec:position}
+
+If the lens read mere surface tokens, the first subtoken would be just as informative as the
+last. It is not. At each model's best layer, reading the last subtoken vastly outperforms
+reading the first (\tabref{tab:position}): $0.953$ vs.\ $0.305$ on \qwen and $0.949$ vs.\
+$0.347$ on \gpt, both with overwhelming paired significance. Under causal masking the last
+subtoken is the only position that has attended to all of the word's pieces, so this is
+exactly where an assembled whole-word concept should be readable. This reproduces the
+last-token concept-assembly finding of \citet{feucht2024token} and \citet{kaplan2025inner}
+and rules out a pure surface-token explanation (\figref{fig:position}).
+
+\begin{table}[t]
+    \centering
+    \caption{Detokenization signature at the best layer: P@1 reading the \emph{last} vs.\
+    \emph{first} subtoken of the same words with the same trained translator family. The
+    whole word is far more readable at the last subtoken---the only position that, under
+    causal masking, has seen all of the word's pieces. Paired McNemar counts ($n_{\text{last
+    only}}$ vs.\ $n_{\text{first only}}$).}
+    \label{tab:position}
+    \begin{tabular}{@{}lcccc@{}}
+        \toprule
+        \textbf{Model} & \textbf{Last-subtoken P@1} & \textbf{First-subtoken P@1} & $\Delta$ & \textbf{McNemar $p$} \\
+        \midrule
+        \qwen & \textbf{0.953} & 0.305 & $+0.648$ & $5\times10^{-280}$ \ ($979$ vs.\ $7$) \\
+        \gpt  & \textbf{0.949} & 0.347 & $+0.602$ & $7\times10^{-249}$ \ ($918$ vs.\ $15$) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.95\linewidth]{figures/fig3_position.png}
+    \caption{\textbf{Per-layer P@1 by subtoken read position} (first / middle / last) for
+    \qwen \figleft and \gpt \figright. Retrieval is consistently highest at the last
+    subtoken across layers, the signature of whole-word assembly rather than surface-token
+    reading.}
+    \label{fig:position}
+\end{figure}
+
+\subsection{Construction ablation}
+\label{sec:ablation}
+
+\figref{fig:construction} ablates the four parameter-derived implicit rows for the
+\emph{raw} (identity) lens at the best non-trivial layer. The whole-word \texttt{emb\_mean}
+($\equiv$ \texttt{unemb\_mean}, tied embeddings) recovers words moderately (\qwen $0.20$,
+\gpt $0.57$ at layer 1), while \texttt{emb\_first} is weak ($\le 0.06$). \texttt{emb\_last}
+scores high for the raw baseline (\qwen $0.29$, \gpt $0.97$) precisely \emph{because the last
+subtoken is surface-discriminative within a closed bank}---this is the confound that the
+last-vs-first position experiment (\secref{sec:position}) controls for. The \tuned uses the
+whole-word \texttt{emb\_mean} target; its success combined with the last $\gg$ first
+asymmetry shows it reads an assembled representation, not a single surface piece.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.95\linewidth]{figures/fig2_construction.png}
+    \caption{\textbf{Construction ablation} for the raw (identity) lens: P@1 of four
+    parameter-derived implicit rows across layers, \qwen \figleft and \gpt \figright. The
+    whole-word \texttt{emb\_mean} target used by the tuned lens recovers words moderately;
+    \texttt{emb\_first} is weak. The high raw score of \texttt{emb\_last} reflects a
+    closed-bank surface confound that \secref{sec:position} controls for.}
+    \label{fig:construction}
+\end{figure}
+
+\subsection{Baselines and controls}
+\label{sec:controls}
+
+\para{\patchscopes.} The training-free generation readout reaches any-layer P@1 $0.50$ on
+\qwen but \emph{collapses to $0.013$ on \gpt}: it relies on in-context ``repeat the word''
+instruction-following that \gpt lacks. The \tuned works on \emph{both} models, and as a
+single matmul it is far cheaper than autoregressive generation while returning a full ranked
+distribution over the lexicon.
+
+\para{Split single-token control.} Re-segmenting single-token words and reading them with the
+standard / reverse lens recovers them only weakly on these models (any-layer P@1
+$\approx 0.02$--$0.07$). The off-the-shelf lens is poor at detokenized readout even when a
+vocabulary row exists, which reinforces the need for a dedicated, trained implicit lens
+rather than a parameter-free projection.
+
+\figref{fig:summary} summarizes the headline comparison: across both families the \tuned is
+the only method that reads multi-token words reliably, clearing chance, the standard lens,
+the na\"ive lens, and \patchscopes by large margins.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=0.7\linewidth]{figures/fig4_summary.png}
+    \caption{\textbf{Headline comparison} of best-layer P@1 across methods for both models.
+    The standard \logitlens is structurally incapable (no row); the \tuned is the only
+    method that reads held-out multi-token words reliably on both families.}
+    \label{fig:summary}
+\end{figure}

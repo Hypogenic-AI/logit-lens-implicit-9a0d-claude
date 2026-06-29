@@ -1,0 +1,23 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We asked whether a \logitlens can be built to read implicit, multi-token vocabulary items,
+and the answer is yes. The \textbf{Implicit-Token Logit Lens} keeps the lens's dot-product
+readout but projects the residual stream onto a bank of model-derived implicit rows; with a
+single learned per-layer affine translator trained on a disjoint word set, it retrieves
+held-out multi-token words at \textbf{P@1 $\approx 0.95$} (MRR $\approx 0.97$)---far above
+chance, above training-free \patchscopes, and where the standard \logitlens is structurally
+incapable---on two model families, with the expected last-subtoken, early-layer detokenization
+signature.
+
+\para{Key takeaway.} The information needed to name an implicit token is linearly present in
+the last-subtoken residual stream; a single $d\times d$ map per layer unlocks it, extending
+the \logitlens past its single-token ceiling.
+
+\para{Future work.} We see five directions: (1) causal validation by ablating the read
+direction and measuring its effect on behavior; (2) open-vocabulary decoding and
+shared-suffix-hardened banks; (3) reading implicit items in natural context and for named
+entities and multi-word expressions; (4) pairing \itll with erasure-score
+enumeration~\citep{feucht2024token} to \emph{discover and name} implicit items end-to-end;
+and (5) untied-embedding models such as Llama to separate input- from output-embedding
+constructions.

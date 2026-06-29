@@ -1,0 +1,51 @@
+\section{Related Work}
+\label{sec:related}
+
+\para{The logit lens and its corrections.} The \logitlens~\citep{nostalgebraist2020} reads
+intermediate states by projecting them through the unembedding $\mW_U$. Its central
+weakness is basis drift: early- and middle-layer states do not live in the same linear space
+as the final layer, so raw projection is unreliable~\citep{din2023jump}. The Tuned
+Lens~\citep{belrose2023tuned} fixes this by learning a per-layer affine \emph{translator}
+$(\mA_\ell, \vb_\ell)$ that maps a hidden state into the final-layer basis before reusing a
+frozen $\mW_U$; \citet{din2023jump} show a single learned linear map similarly lifts
+Precision@1 by 15--40\%. We borrow this translator idea, but our target is not $\mW_U$: we
+learn a map onto a bank of \emph{implicit} rows. Every method in this family, however,
+inherits the single-token ceiling---they read rows of $\mW_U$. \itll removes that ceiling.
+
+\para{Vocabulary projection beyond single tokens.} \patchscopes~\citep{ghandeharioun2024patchscopes}
+generalizes vocabulary projection: rather than a single matrix multiply, it patches a hidden
+state into a target prompt and lets the model \emph{generate} a verbalization, which can name
+multi-token entities. This is powerful but is autoregressive, prompt-dependent, and yields no
+distribution over a fixed lexicon. \citet{dar2022analyzing} formalize the lens as a
+projection by $\mE$ and discuss right-inverses for projecting weights into and back out of
+vocabulary space, and \citet{geva2022transformer} read FFN value vectors through $\mE$ to
+surface human-interpretable concepts. These motivate adding implicit rows to the projection
+target; unlike \patchscopes, \itll is a single matmul that returns a ranked distribution, and
+unlike $\mW_U$-based projection it can name items with no vocabulary row.
+
+\para{The implicit / inner vocabulary.} Two papers establish that the items we read exist.
+\citet{feucht2024token} (\emph{Token Erasure}) train probes that reveal an erasure footprint
+at the last subtoken of multi-token words and entities, and propose an algorithm that
+enumerates implicit vocabulary segments. \citet{kaplan2025inner} (\emph{Inner Lexicon})
+describe a two-stage detokenization process---attention aggregation then FFN
+retrieval---that forms whole-word representations at the last subtoken in early-to-middle
+layers; they read split single-token words via a reverse lens onto the input embeddings and
+fall back to \patchscopes for genuine multi-token words. Related mechanistic work locates
+where this happens: \citet{lad2024remarkable} identify detokenization as the first universal
+stage of inference, and \citet{gurnee2023finding} find multi-token features built as
+superposed sparse directions in early MLP layers. We build directly on this picture: \itll
+operationalizes ``read the assembled concept'' as a learned projection, and our last-vs-first
+subtoken experiment reproduces the detokenization signature these papers describe.
+
+\para{Representing a multi-token item.} How should an implicit item be represented as a
+vector? The Frame Representation Hypothesis~\citep{vandeventer2024frame} models a multi-token
+word as an ordered frame of unembedding vectors, and \citet{gurnee2023finding} argue such
+items are distributed rather than single directions. We take the simplest faithful option---a
+single parameter-derived row per word---and ablate four constructions, showing a single
+learned translator onto a mean-embedding row already suffices for high-precision retrieval.
+
+\para{Applications and cautions.} Logit-lens studies of the latent ``pivot'' language in
+multilingual models~\citep{wendler2024llamas,wu2025semantic} read single tokens only---the
+exact limitation we remove. Both pillar papers are Llama-centric; we validate on \qwen and
+\gpt to test cross-family generality. Like most readout methods, \itll is correlational; we
+discuss causal validation as the key follow-up in \secref{sec:discussion}.

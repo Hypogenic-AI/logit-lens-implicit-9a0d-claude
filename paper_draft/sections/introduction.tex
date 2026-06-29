@@ -1,0 +1,77 @@
+\section{Introduction}
+\label{sec:intro}
+
+The \logitlens~\citep{nostalgebraist2020} is one of the most widely used tools in
+mechanistic interpretability. It projects an intermediate hidden state $\vh^\ell$ at layer
+$\ell$ through the model's own unembedding matrix, $\softmax(\mW_U\,\mathrm{LN}(\vh^\ell))$,
+and reads out what the model is ``thinking'' as a distribution over the vocabulary. It is
+training-free, model-faithful, and has become a default first probe for studying how
+predictions form layer by layer.
+
+But the \logitlens has a hard structural ceiling. Because $\mW_U \in \R^{|V|\times d}$ has
+exactly one row per subword token, the lens can only ever name things that exist as a
+\emph{single} vocabulary token. A multi-token word such as ``northeastern''---tokenized as
+\texttt{[n,ort,he,astern]}---has no row of its own and is therefore invisible to the lens,
+no matter how clearly the model represents it internally. This is not a rare edge case:
+rarer words, names, and entities are routinely split into several tokens, so a large slice
+of model cognition lives below the lens's resolution.
+
+\para{Why this matters.} Recent work establishes that language models do not merely process
+these fragments---they reassemble them. \citet{feucht2024token} show a ``token erasure''
+footprint at the last subtoken of multi-token words and entities, evidence of an
+\emph{implicit vocabulary} of lexical items the model treats as units. \citet{kaplan2025inner}
+describe an intrinsic detokenization process that builds whole-word representations in
+early-to-middle layers, an ``inner lexicon'' beyond the tokenizer. The implication is
+sharp: the information needed to name multi-token items \emph{is present} in the residual
+stream---the open problem is the readout.
+
+\para{The gap.} No general implicit-token \logitlens exists. Existing lenses read single
+tokens only~\citep{wendler2024llamas,wu2025semantic}. The one method shown to name genuine
+multi-token items, \patchscopes~\citep{ghandeharioun2024patchscopes}, does so by slow
+autoregressive \emph{generation} on a crafted prompt and yields no distribution over a
+lexicon; it also depends on the model's instruction-following. \citet{kaplan2025inner}
+read artificially-split \emph{single}-token words via a reverse lens onto the input
+embeddings (which works only because a row exists) and fall back to \patchscopes for true
+multi-token words. A \emph{direct projection} lens that outputs a distribution over implicit
+items was missing.
+
+\para{Our approach.} We introduce the \textbf{Implicit-Token Logit Lens} (\itll). The idea
+is minimal and faithful to the original lens: we keep the dot-product readout but replace
+the unembedding target with a bank of \emph{implicit rows} $\Eimpl \in \R^{N\times d}$, one
+row per multi-token word, each derived from the model's own parameters. Reading at the last
+subtoken of a word, the lens scores
+$\mathrm{logits}_{\mathrm{impl}}(\vh^\ell) = \mathrm{norm}(\mT_\ell\,\vh^\ell)\,\Eimpl^\top$,
+where the translator $\mT_\ell$ is either the identity (a na\"ive lens) or a learned
+per-layer affine map (a tuned lens, in the spirit of~\citet{belrose2023tuned}). We evaluate
+by retrieval over a held-out bank: is the correct word ranked first?
+
+\para{What we find.} The na\"ive identity lens fails through the middle of the network
+(Precision@1 $\approx 0.005$)---basis drift, not missing information. A single learned
+$d\times d$ affine translator, trained on a \emph{disjoint} set of words, recovers held-out
+multi-token words at \textbf{P@1 $\approx 0.95$} (MRR $\approx 0.97$) from early-layer
+states, against a chance rate of $0.0007$ and against the standard lens that scores $0$ by
+construction. It also beats training-free \patchscopes, and it does so on \emph{two} model
+families (\qwen and \gpt), one of which (\gpt) lacks the instruction-following \patchscopes
+needs. Finally, \itll reproduces the detokenization signature of the pillar papers: the word
+is far more readable at the \emph{last} subtoken ($0.95$) than the first ($0.30$),
+confirming the lens reads an assembled concept rather than a surface fragment.
+
+\para{Contributions.}
+\begin{itemize}[leftmargin=*,itemsep=0pt,topsep=0pt]
+    \item We propose \itll, the first direct \logitlens that reads implicit (multi-token)
+    vocabulary items by projecting the residual stream onto model-derived implicit rows,
+    producing a full distribution over a lexicon.
+    \item We show that a single learned per-layer affine translator lifts held-out retrieval
+    from $\approx$chance to \textbf{P@1 $\approx 0.95$}, demonstrating that implicit-token
+    identity is linearly present in the residual stream and that the lens's middle-layer
+    failure is a basis problem, not an information problem.
+    \item We ablate four parameter-derived constructions of an implicit row and validate the
+    detokenization signature (last $\gg$ first subtoken; early-layer peak) with paired
+    McNemar tests, ruling out a surface-token explanation.
+    \item We validate across two model families and against three baselines---standard lens,
+    na\"ive lens, and \patchscopes---addressing the Llama-centric scope of prior work.
+\end{itemize}
+
+\secref{sec:related} positions \itll against prior lenses and detokenization work,
+\secref{sec:method} formalizes the lens, \secref{sec:results} reports retrieval and
+ablations, and \secref{sec:discussion} discusses implications and limitations.

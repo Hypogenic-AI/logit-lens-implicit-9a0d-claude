@@ -1,0 +1,12 @@
+PDF: papers/2410.05864_from_tokens_to_words_inner_lexicon.pdf
+Total pages: 25
+Pages per chunk: 4
+
+Chunks:
+  2410.05864_from_tokens_to_words_inner_lexicon_chunk_001.pdf: pages 1-4
+  2410.05864_from_tokens_to_words_inner_lexicon_chunk_002.pdf: pages 5-8
+  2410.05864_from_tokens_to_words_inner_lexicon_chunk_003.pdf: pages 9-12
+  2410.05864_from_tokens_to_words_inner_lexicon_chunk_004.pdf: pages 13-16
+  2410.05864_from_tokens_to_words_inner_lexicon_chunk_005.pdf: pages 17-20
+  2410.05864_from_tokens_to_words_inner_lexicon_chunk_006.pdf: pages 21-24
+  2410.05864_from_tokens_to_words_inner_lexicon_chunk_007.pdf: page 25

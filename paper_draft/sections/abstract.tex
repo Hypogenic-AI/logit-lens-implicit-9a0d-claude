@@ -1,0 +1,20 @@
+The \logitlens reads a language model's intermediate computation by projecting hidden
+states through the unembedding matrix, but it can only name items that occupy a single
+row of that matrix---single subword tokens. Recent work shows that language models also
+maintain an \emph{implicit vocabulary} of multi-token lexical items (words such as
+``northeastern'' tokenized as \texttt{[n,ort,he,astern]}) that are assembled internally
+yet are invisible to the lens. We ask whether a \logitlens can be built to read these
+implicit tokens. We introduce the \textbf{Implicit-Token Logit Lens} (\itll), which
+replaces the unembedding target with a bank of model-derived \emph{implicit rows}, one per
+multi-token word, and projects the residual stream onto it. A na\"ive identity projection
+collapses to chance in middle layers because of basis drift, but a single learned per-layer
+affine translator---trained on a disjoint set of words---retrieves held-out multi-token
+words at \textbf{Precision@1 $\approx 0.95$} (MRR $\approx 0.97$), versus chance of
+$0.0007$ and versus the standard \logitlens, which scores $0$ by construction. The result
+holds on two model families (\qwen and \gpt) and reproduces the detokenization signature:
+the whole word is readable at the \emph{last} subtoken ($0.95$) but not the first ($0.30$),
+confirming that the lens reads an assembled concept rather than surface tokens. The
+information needed to name implicit tokens is linearly present in the residual stream; a
+single $d\times d$ map per layer unlocks it. \itll extends the \logitlens past its
+single-token ceiling and gives a direct, distribution-producing readout of multi-token
+lexical items.
